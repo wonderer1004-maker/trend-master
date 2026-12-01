@@ -1,0 +1,32 @@
+name: Trend and flow research checks
+on:
+  push:
+    branches: [research/trend-flow-cross-market-20261202]
+    paths:
+      - 'research/trend_flow/**'
+      - '.github/workflows/trend-flow-research.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 pandas==2.2.3
+      - run: python -m unittest discover -s research/trend_flow -v
+      - name: Check committed backtest output
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          results = pd.read_csv('research/trend_flow/results/metrics.csv.gz', dtype={'symbol': str})
+          assert len(results) == 2898 and results.symbol.nunique() == 28
+          assert set(results.cost_bps) == {10, 20, 30}
+          assert not results.duplicated(['symbol', 'model', 'period', 'cost_bps']).any()
+          assert results.mdd.between(-1, 0).all()
+          full = results[(results.period == 'full') & (results.cost_bps == 10)]
+          for row in full.itertuples():
+              assert row.sessions == (1141 if row.symbol.isdigit() else 1170)
+          PY

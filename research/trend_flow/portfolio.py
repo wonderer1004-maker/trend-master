@@ -81,7 +81,7 @@ def policies(prices_by_symbol, flow):
     return output
 
 
-def trade_batch(cash, units, desired, marks, changed, cost):
+def trade_batch(cash, units, desired, marks, changed, cost, cash_reserve=CASH_RESERVE):
     # Sell first, then allocate any available cash proportionally to intended buys.
     before = cash + sum(units[s] * marks[s] for s in units)
     fees = turnover = 0.0
@@ -93,7 +93,7 @@ def trade_batch(cash, units, desired, marks, changed, cost):
             turnover += abs(delta)
             fees += abs(delta) * cost
     buys = sum(max(delta, 0) for delta in deltas.values())
-    available = max(0.0, cash - CASH_RESERVE * before)
+    available = max(0.0, cash - cash_reserve * before)
     scale = min(1.0, available / (buys * (1 + cost))) if buys > 0 else 1.0
     for symbol, delta in deltas.items():
         if delta > 0:
@@ -108,20 +108,20 @@ def trade_batch(cash, units, desired, marks, changed, cost):
     return cash, turnover / before, fees
 
 
-def simulate(prices_by_symbol, weight, fx, cost_bps, fx_bps):
+def simulate(prices_by_symbol, weight, fx, cost_bps, fx_bps, *, markets=MARKETS, cash_reserve=CASH_RESERVE):
     units = dict.fromkeys(weight, 0.0)
     native = dict.fromkeys(weight, 0.0)
     prior = dict.fromkeys(weight)
-    month = dict.fromkeys(MARKETS)
+    month = dict.fromkeys(markets)
     cash, last_nav = 1.0, 1.0
     local_daily = {s: p.loc[weight[s].index].to_dict("index") for s, p in prices_by_symbol.items()}
     weight = {s: w.to_dict() for s, w in weight.items()}
     rows = []
     for day, rate in fx.items():
-        conversion = {s: rate if s in MARKETS["US"] else 1.0 for s in units}
+        conversion = {s: rate if s in markets["US"] else 1.0 for s in units}
         turnover, fees = 0.0, 0.0
         # Each market is marked at its open before orders, then its close. KRX closes before US opens.
-        for market, symbols in MARKETS.items():
+        for market, symbols in markets.items():
             if day not in weight[next(iter(symbols))]:
                 continue
             wanted = {s: weight[s][day] for s in symbols}
@@ -139,7 +139,7 @@ def simulate(prices_by_symbol, weight, fx, cost_bps, fx_bps):
             if changed:
                 marks = {s: native[s] * conversion[s] for s in units}
                 cost = (cost_bps + (fx_bps if market == "US" else 0)) / 10_000
-                cash, traded, fee = trade_batch(cash, units, wanted, marks, changed, cost)
+                cash, traded, fee = trade_batch(cash, units, wanted, marks, changed, cost, cash_reserve)
                 turnover += traded
                 fees += fee
                 for symbol in changed:
@@ -151,8 +151,8 @@ def simulate(prices_by_symbol, weight, fx, cost_bps, fx_bps):
         rows.append({
             "date": day, "nav": nav, "return": nav / last_nav - 1,
             "cash_weight": cash / nav, "turnover": turnover, "fee": fees,
-            "kr_weight": sum(values[s] for s in MARKETS["KR"]) / nav,
-            "us_weight": sum(values[s] for s in MARKETS["US"]) / nav,
+            "kr_weight": sum(values[s] for s in markets["KR"]) / nav,
+            "us_weight": sum(values[s] for s in markets["US"]) / nav,
             **{f"{s}_weight": value / nav for s, value in values.items()},
         })
         last_nav = nav

@@ -1,0 +1,11 @@
+study,period,model,annual_log_diff_low,annual_log_diff_high
+actual,full,macro,-0.00651303,0.00244855
+actual,full,flow,-0.00181401,0.0067253
+actual,full,joint,-0.0145321,0.00717585
+actual,full,joint_tactical,-0.00158425,0.00654019
+actual,full,matched_cash,-0.00194743,1.047e-05
+proxy,2020_2026,macro,-0.01101092,0.00472512
+proxy,2020_2026,flow,-0.00257524,0.00176332
+proxy,2020_2026,joint,-0.02058529,0.00954607
+proxy,2020_2026,joint_tactical,-0.00233808,0.00227656
+proxy,2020_2026,matched_cash,-0.00172201,-0.0001889

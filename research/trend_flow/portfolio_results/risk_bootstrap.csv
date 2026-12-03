@@ -1,0 +1,13 @@
+study,model,annual_log_diff_low,annual_log_diff_high
+actual,cash10,-0.03203214,-0.00051426
+actual,trend200,-0.00560139,0.00694776
+actual,vol16,-0.01416633,0.00113696
+actual,gold5,-0.01173923,0.02030408
+actual,global10,-0.01730776,0.01395715
+actual,trend_gold,-0.01350508,0.02127693
+proxy,cash10,-0.02447384,-0.00635732
+proxy,trend200,-0.01637535,-0.00054895
+proxy,vol16,-0.02420494,-0.0003687
+proxy,gold5,-0.0070602,0.00504164
+proxy,global10,-0.01343251,-0.00090251
+proxy,trend_gold,-0.01858244,0.00159924
